@@ -7,7 +7,7 @@ import { AppShell, type NavItem } from "@/components/layout/AppShell";
 import { BrandMark } from "@/components/BrandMark";
 import { LoadingState } from "@/components/states/LoadingState";
 import { apiFetch, useCurrentUser } from "@/lib/api";
-import { CalendarDays, DoorOpen, Search as SearchIcon } from "lucide-react";
+import { CalendarClock, CalendarDays, DoorOpen, Search as SearchIcon } from "lucide-react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Index from "./pages/Index";
@@ -16,6 +16,7 @@ import SignIn from "./pages/SignIn";
 import Rooms from "./pages/Rooms";
 import DayView from "./pages/DayView";
 import Search from "./pages/Search";
+import MyBookings from "./pages/MyBookings";
 
 const queryClient = new QueryClient();
 
@@ -63,6 +64,7 @@ function SignedInShell({ children }: { children: ReactNode }) {
   const nav: NavItem[] = [
     { label: "Day view", href: "/day", icon: CalendarDays },
     { label: "Find a room", href: "/search", icon: SearchIcon },
+    { label: "My bookings", href: "/my-bookings", icon: CalendarClock },
     ...(isAdmin ? [{ label: "Manage rooms", href: "/rooms", icon: DoorOpen }] : []),
   ];
 
@@ -96,6 +98,7 @@ const App = () => (
                     <Route path="/day" element={<DayView />} />
                     <Route path="/rooms" element={<Rooms />} />
                     <Route path="/search" element={<Search />} />
+                    <Route path="/my-bookings" element={<MyBookings />} />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>
