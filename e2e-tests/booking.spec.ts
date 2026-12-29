@@ -1,14 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 import pg from "pg";
-import { readFile } from "node:fs/promises";
+import { databaseUrl, removeRecords } from "./fixtures/records";
 
-// The Neon address is read from the environment, or from the app's local settings file.
-async function databaseUrl(): Promise<string | undefined> {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  const text = await readFile(".env.local", "utf8").catch(() => "");
-  const line = text.split("\n").find((row) => row.startsWith("DATABASE_URL="));
-  return line?.slice("DATABASE_URL=".length).trim().replace(/^["']|["']$/g, "");
-}
+// Ids of the rooms this file creates. Removed after each test, with their bookings, even when it fails.
+const createdRoomIds: number[] = [];
+
+test.afterEach(async () => {
+  const roomIds = createdRoomIds.splice(0);
+  const url = await databaseUrl();
+  if (url && roomIds.length > 0) await removeRecords(url, { roomIds });
+});
 
 const PASSWORD = "Welcome123";
 const EMPLOYEE = "asha.verma@roombook.app";
@@ -27,7 +28,9 @@ async function newRoom(page: Page, seats = 4): Promise<number> {
     data: { name: `Test room ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, floor: 1, seats, equipment: "" },
   });
   expect(response.status()).toBe(201);
-  return (await response.json()).room.id as number;
+  const roomId = (await response.json()).room.id as number;
+  createdRoomIds.push(roomId);
+  return roomId;
 }
 
 function bookingFor(roomId: number, overrides: Record<string, unknown> = {}) {

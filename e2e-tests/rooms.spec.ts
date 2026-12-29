@@ -1,8 +1,20 @@
 import { test, expect, type Page } from "@playwright/test";
+import { databaseUrl, removeRecords, roomIdsNamed } from "./fixtures/records";
 
 const PASSWORD = "Welcome123";
 const EMPLOYEE = "asha.verma@roombook.app";
 const ADMIN = "dev.shah@roombook.app";
+
+// Names of the rooms this file saves. Removed after each test, even when it fails.
+const createdNames: string[] = [];
+
+test.afterEach(async () => {
+  const names = createdNames.splice(0);
+  const url = await databaseUrl();
+  if (url && names.length > 0) {
+    await removeRecords(url, { roomIds: await roomIdsNamed(url, names) });
+  }
+});
 
 async function signInAs(page: Page, email: string) {
   await page.goto("/login");
@@ -34,6 +46,7 @@ test("an employee cannot add, edit or deactivate rooms on the server [R2.3]", as
 
 test("an admin adds a room and sees it in the list [R4.1]", async ({ page }) => {
   const name = `Test Room ${Date.now()}`;
+  createdNames.push(name);
   await signInAs(page, ADMIN);
   await addRoom(page, name, "6");
   await expect(page.getByRole("cell", { name })).toBeVisible();
@@ -54,6 +67,7 @@ test("a blank name or seats below 1 is refused with a field error [R4.2]", async
 test("an admin edits a room and the list shows the change [R4.3]", async ({ page }) => {
   const original = `Edit Me ${Date.now()}`;
   const renamed = `${original} Renamed`;
+  createdNames.push(original, renamed);
   await signInAs(page, ADMIN);
   await addRoom(page, original, "5");
   const row = page.getByRole("row").filter({ hasText: original });
@@ -66,6 +80,7 @@ test("an admin edits a room and the list shows the change [R4.3]", async ({ page
 
 test("an admin deactivates a room and it shows as Inactive [R4.4]", async ({ page }) => {
   const name = `Retire Me ${Date.now()}`;
+  createdNames.push(name);
   await signInAs(page, ADMIN);
   await addRoom(page, name, "3");
   const row = page.getByRole("row").filter({ hasText: name });

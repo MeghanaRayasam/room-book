@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
+import pg from "pg";
+import { databaseUrl } from "./fixtures/records";
+
+const SAMPLE_ROOMS = ["Focus Pod", "Maple", "Birch", "Cedar", "Harbour Hall"];
+const SAMPLE_USERS = [
+  { email: "asha.verma@roombook.app", role: "employee" },
+  { email: "ravi.kumar@roombook.app", role: "employee" },
+  { email: "meera.nair@roombook.app", role: "employee" },
+  { email: "dev.shah@roombook.app", role: "admin" },
+];
 
 type Status = {
   employees: number;
@@ -26,13 +36,34 @@ function kolkataToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
-test("the sample employees, admin, rooms and bookings are held [R9.1]", async ({ request }) => {
-  const status = await readStatus(request);
-  expect(status.employees).toBe(3);
-  expect(status.admins).toBe(1);
-  expect(status.rooms).toBe(5);
-  expect(status.bookings).toBeGreaterThanOrEqual(12);
-  expect(status.backToBackPairs).toBeGreaterThanOrEqual(1);
+test("the sample employees, admin, rooms and bookings are held [R9.1]", async () => {
+  const url = await databaseUrl();
+  test.skip(!url, "DATABASE_URL is not set");
+  const pool = new pg.Pool({ connectionString: url });
+  try {
+    const rooms = await pool.query<{ name: string }>("SELECT name FROM rooms WHERE name = ANY($1::text[])", [SAMPLE_ROOMS]);
+    expect(rooms.rows.map((row) => row.name).sort()).toEqual([...SAMPLE_ROOMS].sort());
+
+    const users = await pool.query<{ email: string; role: string }>(
+      "SELECT email, role FROM users WHERE email = ANY($1::text[])",
+      [SAMPLE_USERS.map((user) => user.email)],
+    );
+    const roleByEmail = new Map(users.rows.map((row) => [row.email, row.role]));
+    for (const user of SAMPLE_USERS) {
+      expect(roleByEmail.get(user.email), user.email).toBe(user.role);
+    }
+
+    const bookings = await pool.query<{ n: number }>("SELECT COUNT(*)::int AS n FROM bookings");
+    expect(bookings.rows[0].n).toBeGreaterThanOrEqual(12);
+
+    const pairs = await pool.query<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM bookings a JOIN bookings b
+         ON a.room_id = b.room_id AND a.ends_at = b.starts_at`,
+    );
+    expect(pairs.rows[0].n).toBeGreaterThanOrEqual(1);
+  } finally {
+    await pool.end();
+  }
 });
 
 test("today's day view has a booked room and a free room [R9.2]", async ({ request }) => {

@@ -1,8 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
+import { databaseUrl, removeRecords } from "./fixtures/records";
 
 const PASSWORD = "Welcome123";
 const EMPLOYEE = "asha.verma@roombook.app";
 const ADMIN = "dev.shah@roombook.app";
+
+// Ids of the rooms this file creates. Removed after each test, with their bookings, even when it fails.
+const createdRoomIds: number[] = [];
+
+test.afterEach(async () => {
+  const roomIds = createdRoomIds.splice(0);
+  const url = await databaseUrl();
+  if (url && roomIds.length > 0) await removeRecords(url, { roomIds });
+});
 
 // A date in India time, `days` from today.
 const dateInDays = (days: number) =>
@@ -27,6 +37,7 @@ async function newRoom(page: Page): Promise<{ id: number; name: string }> {
   });
   expect(response.status()).toBe(201);
   const { room } = await response.json();
+  createdRoomIds.push(room.id as number);
   return { id: room.id as number, name };
 }
 
