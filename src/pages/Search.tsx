@@ -3,8 +3,10 @@ import { useMutation } from "@tanstack/react-query";
 import { DoorOpen, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BookingForm } from "@/components/BookingForm";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -22,6 +24,7 @@ export default function Search() {
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("11:00");
   const [people, setPeople] = useState("2");
+  const [bookingRoom, setBookingRoom] = useState<FreeRoom | null>(null);
 
   const search = useMutation({
     mutationFn: () => {
@@ -82,13 +85,33 @@ export default function Search() {
               </p>
               <p className="text-sm text-muted-foreground">Floor {room.floor}{room.equipment ? ` · ${room.equipment}` : ""}</p>
             </div>
-            <p className="flex items-center gap-1 text-sm text-muted-foreground">
-              <Users className="size-4" aria-hidden="true" />
-              Seats {room.seats}
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                <Users className="size-4" aria-hidden="true" />
+                Seats {room.seats}
+              </p>
+              <Button onClick={() => setBookingRoom(room)}>Book</Button>
+            </div>
           </div>
         ))}
       </div>
+
+      <Dialog open={bookingRoom !== null} onOpenChange={(open) => !open && setBookingRoom(null)}>
+        <DialogContent className="rounded-xl sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Book {bookingRoom?.name}</DialogTitle>
+            <DialogDescription>Choose the time and tell us about the meeting.</DialogDescription>
+          </DialogHeader>
+          {bookingRoom ? (
+            <BookingForm
+              room={bookingRoom}
+              date={date}
+              onBooked={() => setBookingRoom(null)}
+              onCancel={() => setBookingRoom(null)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }
