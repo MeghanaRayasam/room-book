@@ -77,7 +77,11 @@ export default function Search() {
         )}
 
         {rooms.map((room) => (
-          <div key={room.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+          <div
+            key={room.id}
+            data-testid={`room-result-${room.id}`}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+          >
             <div className="space-y-1">
               <p className="flex items-center gap-2 font-medium">
                 <DoorOpen className="size-4 text-primary" aria-hidden="true" />
@@ -106,6 +110,7 @@ export default function Search() {
             <BookingForm
               room={bookingRoom}
               date={date}
+              start={start}
               onBooked={() => setBookingRoom(null)}
               onCancel={() => setBookingRoom(null)}
             />
